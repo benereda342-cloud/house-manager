@@ -4,10 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>House Manager</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
   body { margin:0; font-family:sans-serif; height:100dvh; display:flex; flex-direction:column; }
   header { background:#14532d; color:white; padding:12px; display:flex; justify-content:space-between; align-items:center; }
-  main { flex:1; background:#e5e7eb; display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; }
+  #map { flex:1; }
   nav { display:flex; gap:8px; padding:10px; }
   button { font-size:16px; padding:12px; border:0; border-radius:10px; background:#166534; color:white; }
   nav button { flex:1; }
@@ -17,18 +19,18 @@
 <body>
 <header>
   <strong>House Manager</strong>
-  <button id="lang">Français</button>
+  <button id="lang"></button>
 </header>
-<main data-t="map"></main>
+<div id="map" dir="ltr"></div>
 <nav>
   <button data-t="add"></button>
   <button data-t="list"></button>
-  <button data-t="settings"></button>
+  <button data-t="settings" id="settings"></button>
 </nav>
 <script>
   const texts = {
-    ar: { map:"هنا ستظهر الخريطة", add:"إضافة منزل", list:"قائمة المنازل", settings:"الإعدادات", soon:"قريباً" },
-    fr: { map:"La carte s’affichera ici", add:"Ajouter", list:"Liste", settings:"Réglages", soon:"Bientôt" }
+    ar: { add:"إضافة منزل", list:"قائمة المنازل", settings:"مفتاح الخريطة", soon:"قريباً", ask:"الصق مفتاح MapTiler" },
+    fr: { add:"Ajouter", list:"Liste", settings:"Clé carte", soon:"Bientôt", ask:"Collez la clé MapTiler" }
   };
   let lang = localStorage.getItem("lang") || "ar";
 
@@ -38,15 +40,38 @@
     document.querySelectorAll("[data-t]").forEach(el => el.textContent = texts[lang][el.dataset.t]);
     document.getElementById("lang").textContent = lang === "ar" ? "Français" : "العربية";
   }
-
   document.getElementById("lang").onclick = () => {
     lang = lang === "ar" ? "fr" : "ar";
     localStorage.setItem("lang", lang);
     show();
   };
-
-  document.querySelectorAll("nav button").forEach(b => b.onclick = () => alert(texts[lang].soon));
   show();
+
+  function askKey() {
+    const k = prompt(texts[lang].ask);
+    if (k) { localStorage.setItem("mapKey", k.trim()); location.reload(); }
+  }
+  document.getElementById("settings").onclick = askKey;
+  document.querySelectorAll("nav button:not(#settings)").forEach(b => b.onclick = () => alert(texts[lang].soon));
+
+  const map = L.map("map").setView([35.7595, -5.8340], 15);
+  const key = localStorage.getItem("mapKey");
+  if (key) {
+    L.tileLayer("https://api.maptiler.com/maps/hybrid/256/{z}/{x}/{y}.jpg?key=" + key, {
+      maxZoom: 21, maxNativeZoom: 20,
+      attribution: '&copy; <a href="https://www.maptiler.com/copyright/">MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+    }).addTo(map);
+    const logo = L.control({ position: "bottomleft" });
+    logo.onAdd = () => {
+      const img = document.createElement("img");
+      img.src = "https://api.maptiler.com/resources/logo.svg";
+      img.width = 90;
+      return img;
+    };
+    logo.addTo(map);
+  } else {
+    askKey();
+  }
 </script>
 </body>
 </html>
