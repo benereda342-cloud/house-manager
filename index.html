@@ -107,7 +107,7 @@ function details(h) {
   dlg.replaceChildren();
   fields.forEach(f => el("p", T[lang][f] + ": " + (f === "status" ? T[lang][h[f]] : h[f] || "—"), dlg));
   const date = d => new Date(d).toLocaleString(lang === "ar" ? "ar-MA" : "fr-MA");
-  el("p", T[lang].coords + ": " + h.lat.toFixed(6) + ", " + h.lng.toFixed(6), dlg);
+  el("p", T[lang].coords + ": \u2066" + h.lat.toFixed(6) + ", " + h.lng.toFixed(6) + "\u2069", dlg);   
   el("p", T[lang].created + ": " + date(h.created), dlg);
   el("p", T[lang].updated + ": " + date(h.updated), dlg);
   el("button", T[lang].edit, dlg).onclick = () => form(h);
