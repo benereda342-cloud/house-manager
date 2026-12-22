@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl">    layer.once("tileerror", () => alert(texts[lang].error));    const base = "https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/imagery/labels/static/tile/{z}/{y}/{x}?token=" + encodeURIComponent(key) + "&language=";
+    const labels = L.tileLayer(base + lang, { tileSize: 512, zoomOffset: -1, maxZoom: 20 }).addTo(map);
+    document.getElementById("lang").addEventListener("click", () => labels.setUrl(base + lang));
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
