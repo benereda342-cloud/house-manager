@@ -1,7 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">    layer.once("tileerror", () => alert(texts[lang].error));    const base = "https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/imagery/labels/static/tile/{z}/{y}/{x}?token=" + encodeURIComponent(key) + "&language=";
-    const labels = L.tileLayer(base + lang, { tileSize: 512, zoomOffset: -1, maxZoom: 20 }).addTo(map);
-    document.getElementById("lang").addEventListener("click", () => labels.setUrl(base + lang));
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -35,12 +33,16 @@
     fr: { add:"Ajouter", list:"Liste", settings:"Clé carte", soon:"Bientôt", ask:"Collez la clé Esri", error:"Carte indisponible. Vérifiez la clé et internet." }
   };
   let lang = localStorage.getItem("lang") || "ar";
+  let labels;
+  const key = localStorage.getItem("esriKey");
+  const labelsBase = "https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/imagery/labels/static/tile/{z}/{y}/{x}?token=" + encodeURIComponent(key) + "&language=";
 
   function show() {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
     document.querySelectorAll("[data-t]").forEach(el => el.textContent = texts[lang][el.dataset.t]);
     document.getElementById("lang").textContent = lang === "ar" ? "Français" : "العربية";
+    if (labels) labels.setUrl(labelsBase + lang);
   }
   document.getElementById("lang").onclick = () => {
     lang = lang === "ar" ? "fr" : "ar";
@@ -57,13 +59,13 @@
   document.querySelectorAll("nav button:not(#settings)").forEach(b => b.onclick = () => alert(texts[lang].soon));
 
   const map = L.map("map").setView([35.7595, -5.8340], 16);
-  const key = localStorage.getItem("esriKey");
   if (key) {
     const layer = L.tileLayer("https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=" + encodeURIComponent(key), {
       maxZoom: 20, maxNativeZoom: 18,
-      attribution: "Powered by Esri | Esri, Vantor, Earthstar Geographics, and the GIS User Community"
+      attribution: "Powered by Esri | Esri, TomTom, Garmin, Vantor, Earthstar Geographics, © OpenStreetMap contributors, and the GIS User Community"
     }).addTo(map);
     layer.once("tileerror", () => alert(texts[lang].error));
+    labels = L.tileLayer(labelsBase + lang, { tileSize: 512, zoomOffset: -1, maxZoom: 20 }).addTo(map);
   } else {
     askKey();
   }
