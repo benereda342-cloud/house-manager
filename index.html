@@ -14,61 +14,131 @@
   button { font-size:16px; padding:12px; border:0; border-radius:10px; background:#166534; color:white; }
   nav button { flex:1; }
   header button { background:white; color:#14532d; }
+  dialog { width:85%; max-height:85dvh; border:0; border-radius:12px; }
+  label { display:block; margin:8px 0; }
+  input, select, textarea { display:block; width:100%; box-sizing:border-box; font-size:16px; padding:8px; }
+  dialog button { margin:6px 4px; }
 </style>
 </head>
 <body>
-<header>
-  <strong>House Manager</strong>
-  <button id="lang"></button>
-</header>
+<header><strong>House Manager</strong><button id="lang"></button></header>
 <div id="map" dir="ltr"></div>
 <nav>
-  <button data-t="add"></button>
-  <button data-t="list"></button>
-  <button data-t="settings" id="settings"></button>
+  <button id="add"></button>
+  <button id="list"></button>
+  <button id="settings"></button>
 </nav>
+<dialog id="dlg"></dialog>
 <script>
-  const texts = {
-    ar: { add:"إضافة منزل", list:"قائمة المنازل", settings:"مفتاح الخريطة", soon:"قريباً", ask:"الصق مفتاح Esri", error:"تعذر تحميل الخريطة. تحقق من المفتاح والإنترنت." },
-    fr: { add:"Ajouter", list:"Liste", settings:"Clé carte", soon:"Bientôt", ask:"Collez la clé Esri", error:"Carte indisponible. Vérifiez la clé et internet." }
+const T = {
+  ar: { add:"إضافة منزل", list:"قائمة المنازل", settings:"مفتاح الخريطة", cancel:"إلغاء", tap:"اضغط على المنزل", soon:"قريباً", ask:"الصق مفتاح Esri",
+        number:"رقم المنزل", owner:"اسم المالك", phone:"الهاتف", status:"الحالة", floors:"عدد الطوابق", area:"الحي", address:"العنوان", notes:"ملاحظات",
+        occupied:"مسكون", vacant:"فارغ", building:"قيد البناء", closed:"مغلق", unknown:"غير معروف",
+        save:"حفظ", edit:"تعديل", del:"حذف", back:"رجوع", sure:"هل تريد حذف هذا المنزل نهائياً؟", near:"يوجد منزل مسجل قريب جداً. هل تضيف منزلاً آخر؟",
+        created:"تاريخ الإنشاء", updated:"آخر تعديل", coords:"الإحداثيات", fail:"تعذر الحفظ" },
+  fr: { add:"Ajouter", list:"Liste", settings:"Clé carte", cancel:"Annuler", tap:"Touchez la maison", soon:"Bientôt", ask:"Collez la clé Esri",
+        number:"Numéro", owner:"Propriétaire", phone:"Téléphone", status:"État", floors:"Étages", area:"Quartier", address:"Adresse", notes:"Notes",
+        occupied:"Occupée", vacant:"Vacante", building:"En construction", closed:"Fermée", unknown:"Inconnu",
+        save:"Enregistrer", edit:"Modifier", del:"Supprimer", back:"Retour", sure:"Supprimer définitivement cette maison ?", near:"Une maison est déjà enregistrée tout près. En ajouter une autre ?",
+        created:"Créée le", updated:"Modifiée le", coords:"Coordonnées", fail:"Échec de l’enregistrement" }
+};
+const fields = ["number","owner","phone","status","floors","area","address","notes"];
+const statuses = ["occupied","vacant","building","closed","unknown"];
+const $ = id => document.getElementById(id);
+const dlg = $("dlg");
+let lang = localStorage.getItem("lang") || "ar";
+let houses = JSON.parse(localStorage.getItem("houses") || "[]");
+let adding = false, labels;
+
+const map = L.map("map").setView([35.7595, -5.8340], 16);
+const markers = L.layerGroup().addTo(map);
+const key = localStorage.getItem("esriKey");
+const token = "?token=" + encodeURIComponent(key);
+const labelsUrl = () => "https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/imagery/labels/static/tile/{z}/{y}/{x}" + token + "&language=" + lang;
+
+function show() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  $("add").textContent = adding ? T[lang].cancel : T[lang].add;
+  $("list").textContent = T[lang].list;
+  $("settings").textContent = T[lang].settings;
+  $("lang").textContent = lang === "ar" ? "Français" : "العربية";
+  if (labels) labels.setUrl(labelsUrl());
+}
+function el(tag, text, parent) {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  parent.appendChild(e);
+  return e;
+}
+function store(list) {
+  try { localStorage.setItem("houses", JSON.stringify(list)); }
+  catch (e) { alert(T[lang].fail); return false; }
+  houses = list; draw(); return true;
+}
+function draw() {
+  markers.clearLayers();
+  houses.forEach(h => L.circleMarker([h.lat, h.lng], { radius:10, color:"white", fillColor:"#dc2626", fillOpacity:1, bubblingMouseEvents:false })
+    .on("click", () => details(h)).addTo(markers));
+}
+function form(h) {
+  dlg.replaceChildren();
+  const inputs = {};
+  fields.forEach(f => {
+    const label = el("label", T[lang][f], dlg);
+    const input = document.createElement(f === "status" ? "select" : f === "notes" ? "textarea" : "input");
+    if (f === "status") statuses.forEach(s => el("option", T[lang][s], input).value = s);
+    if (f === "phone") input.type = "tel";
+    if (f === "floors") input.type = "number";
+    input.value = h[f] || (f === "status" ? "unknown" : "");
+    label.appendChild(input);
+    inputs[f] = input;
+  });
+  el("button", T[lang].save, dlg).onclick = () => {
+    const now = new Date().toISOString();
+    const item = { ...h, id: h.id || Date.now().toString(), created: h.created || now, updated: now };
+    fields.forEach(f => item[f] = inputs[f].value.trim());
+    if (store([...houses.filter(x => x.id !== item.id), item])) details(item);
   };
-  let lang = localStorage.getItem("lang") || "ar";
-  let labels;
-  const key = localStorage.getItem("esriKey");
-  const labelsBase = "https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/imagery/labels/static/tile/{z}/{y}/{x}?token=" + encodeURIComponent(key) + "&language=";
-
-  function show() {
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-    document.querySelectorAll("[data-t]").forEach(el => el.textContent = texts[lang][el.dataset.t]);
-    document.getElementById("lang").textContent = lang === "ar" ? "Français" : "العربية";
-    if (labels) labels.setUrl(labelsBase + lang);
-  }
-  document.getElementById("lang").onclick = () => {
-    lang = lang === "ar" ? "fr" : "ar";
-    localStorage.setItem("lang", lang);
-    show();
+  el("button", T[lang].cancel, dlg).onclick = () => dlg.close();
+  if (!dlg.open) dlg.showModal();
+}
+function details(h) {
+  dlg.replaceChildren();
+  fields.forEach(f => el("p", T[lang][f] + ": " + (f === "status" ? T[lang][h[f]] : h[f] || "—"), dlg));
+  const date = d => new Date(d).toLocaleString(lang === "ar" ? "ar-MA" : "fr-MA");
+  el("p", T[lang].coords + ": " + h.lat.toFixed(6) + ", " + h.lng.toFixed(6), dlg);
+  el("p", T[lang].created + ": " + date(h.created), dlg);
+  el("p", T[lang].updated + ": " + date(h.updated), dlg);
+  el("button", T[lang].edit, dlg).onclick = () => form(h);
+  el("button", T[lang].del, dlg).onclick = () => {
+    if (confirm(T[lang].sure) && store(houses.filter(x => x.id !== h.id))) dlg.close();
   };
-  show();
-
-  function askKey() {
-    const k = prompt(texts[lang].ask);
-    if (k) { localStorage.setItem("esriKey", k.trim()); location.reload(); }
-  }
-  document.getElementById("settings").onclick = askKey;
-  document.querySelectorAll("nav button:not(#settings)").forEach(b => b.onclick = () => alert(texts[lang].soon));
-
-  const map = L.map("map").setView([35.7595, -5.8340], 16);
-  if (key) {
-    const layer = L.tileLayer("https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=" + encodeURIComponent(key), {
-      maxZoom: 20, maxNativeZoom: 18,
-      attribution: "Powered by Esri | Esri, TomTom, Garmin, Vantor, Earthstar Geographics, © OpenStreetMap contributors, and the GIS User Community"
-    }).addTo(map);
-    layer.once("tileerror", () => alert(texts[lang].error));
-    labels = L.tileLayer(labelsBase + lang, { tileSize: 512, zoomOffset: -1, maxZoom: 20 }).addTo(map);
-  } else {
-    askKey();
-  }
+  el("button", T[lang].back, dlg).onclick = () => dlg.close();
+  if (!dlg.open) dlg.showModal();
+}
+function askKey() {
+  const k = prompt(T[lang].ask);
+  if (k) { localStorage.setItem("esriKey", k.trim()); location.reload(); }
+}
+$("lang").onclick = () => { lang = lang === "ar" ? "fr" : "ar"; localStorage.setItem("lang", lang); show(); };
+$("settings").onclick = askKey;
+$("list").onclick = () => alert(T[lang].soon);
+$("add").onclick = () => { adding = !adding; show(); if (adding) alert(T[lang].tap); };
+map.on("click", e => {
+  if (!adding) return;
+  adding = false; show();
+  if (houses.some(h => map.distance(e.latlng, [h.lat, h.lng]) < 8) && !confirm(T[lang].near)) return;
+  form({ lat: e.latlng.lat, lng: e.latlng.lng });
+});
+show(); draw();
+if (key) {
+  L.tileLayer("https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" + token, {
+    maxZoom:20, maxNativeZoom:18,
+    attribution:"Powered by Esri | Esri, TomTom, Garmin, Vantor, Earthstar Geographics, © OpenStreetMap contributors, and the GIS User Community"
+  }).addTo(map);
+  labels = L.tileLayer(labelsUrl(), { tileSize:512, zoomOffset:-1, maxZoom:20 }).addTo(map);
+} else askKey();
 </script>
 </body>
 </html>
