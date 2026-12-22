@@ -18,6 +18,7 @@
   label { display:block; margin:8px 0; }
   input, select, textarea { display:block; width:100%; box-sizing:border-box; font-size:16px; padding:8px; }
   dialog button { margin:6px 4px; }
+  .row { display:block; width:100%; margin:6px 0; text-align:start; }
 </style>
 </head>
 <body>
@@ -31,16 +32,18 @@
 <dialog id="dlg"></dialog>
 <script>
 const T = {
-  ar: { add:"إضافة منزل", list:"قائمة المنازل", settings:"مفتاح الخريطة", cancel:"إلغاء", tap:"اضغط على المنزل", soon:"قريباً", ask:"الصق مفتاح Esri",
+  ar: { add:"إضافة منزل", list:"قائمة المنازل", settings:"الإعدادات", cancel:"إلغاء", tap:"اضغط على المنزل", ask:"الصق مفتاح Esri", mapKey:"مفتاح الخريطة",
         number:"رقم المنزل", owner:"اسم المالك", phone:"الهاتف", status:"الحالة", floors:"عدد الطوابق", area:"الحي", address:"العنوان", notes:"ملاحظات",
         occupied:"مسكون", vacant:"فارغ", building:"قيد البناء", closed:"مغلق", unknown:"غير معروف",
         save:"حفظ", edit:"تعديل", del:"حذف", back:"رجوع", sure:"هل تريد حذف هذا المنزل نهائياً؟", near:"يوجد منزل مسجل قريب جداً. هل تضيف منزلاً آخر؟",
-        created:"تاريخ الإنشاء", updated:"آخر تعديل", coords:"الإحداثيات", fail:"تعذر الحفظ" },
-  fr: { add:"Ajouter", list:"Liste", settings:"Clé carte", cancel:"Annuler", tap:"Touchez la maison", soon:"Bientôt", ask:"Collez la clé Esri",
+        created:"تاريخ الإنشاء", updated:"آخر تعديل", coords:"الإحداثيات", fail:"تعذر الحفظ",
+        search:"ابحث: رقم، اسم، هاتف، حي", empty:"لا توجد نتائج", export:"حفظ نسخة احتياطية", import:"استرجاع نسخة", done:"تم الاسترجاع", bad:"ملف غير صالح", about:"House Manager: البيانات محفوظة في هذا الهاتف" },
+  fr: { add:"Ajouter", list:"Liste", settings:"Réglages", cancel:"Annuler", tap:"Touchez la maison", ask:"Collez la clé Esri", mapKey:"Clé carte",
         number:"Numéro", owner:"Propriétaire", phone:"Téléphone", status:"État", floors:"Étages", area:"Quartier", address:"Adresse", notes:"Notes",
         occupied:"Occupée", vacant:"Vacante", building:"En construction", closed:"Fermée", unknown:"Inconnu",
         save:"Enregistrer", edit:"Modifier", del:"Supprimer", back:"Retour", sure:"Supprimer définitivement cette maison ?", near:"Une maison est déjà enregistrée tout près. En ajouter une autre ?",
-        created:"Créée le", updated:"Modifiée le", coords:"Coordonnées", fail:"Échec de l’enregistrement" }
+        created:"Créée le", updated:"Modifiée le", coords:"Coordonnées", fail:"Échec de l’enregistrement",
+        search:"Numéro, nom, téléphone, quartier", empty:"Aucun résultat", export:"Sauvegarder une copie", import:"Restaurer une copie", done:"Restauration terminée", bad:"Fichier invalide", about:"House Manager : données enregistrées sur ce téléphone" }
 };
 const fields = ["number","owner","phone","status","floors","area","address","notes"];
 const statuses = ["occupied","vacant","building","closed","unknown"];
@@ -71,6 +74,7 @@ function el(tag, text, parent) {
   parent.appendChild(e);
   return e;
 }
+function open() { if (!dlg.open) dlg.showModal(); }
 function store(list) {
   try { localStorage.setItem("houses", JSON.stringify(list)); }
   catch (e) { alert(T[lang].fail); return false; }
@@ -101,13 +105,13 @@ function form(h) {
     if (store([...houses.filter(x => x.id !== item.id), item])) details(item);
   };
   el("button", T[lang].cancel, dlg).onclick = () => dlg.close();
-  if (!dlg.open) dlg.showModal();
+  open();
 }
 function details(h) {
   dlg.replaceChildren();
   fields.forEach(f => el("p", T[lang][f] + ": " + (f === "status" ? T[lang][h[f]] : h[f] || "—"), dlg));
   const date = d => new Date(d).toLocaleString(lang === "ar" ? "ar-MA" : "fr-MA");
-  el("p", T[lang].coords + ": \u2066" + h.lat.toFixed(6) + ", " + h.lng.toFixed(6) + "\u2069", dlg);   
+  el("p", T[lang].coords + ": \u2066" + h.lat.toFixed(6) + ", " + h.lng.toFixed(6) + "\u2069", dlg);
   el("p", T[lang].created + ": " + date(h.created), dlg);
   el("p", T[lang].updated + ": " + date(h.updated), dlg);
   el("button", T[lang].edit, dlg).onclick = () => form(h);
@@ -115,15 +119,64 @@ function details(h) {
     if (confirm(T[lang].sure) && store(houses.filter(x => x.id !== h.id))) dlg.close();
   };
   el("button", T[lang].back, dlg).onclick = () => dlg.close();
-  if (!dlg.open) dlg.showModal();
+  open();
+}
+function list() {
+  dlg.replaceChildren();
+  const search = el("input", "", dlg);
+  search.placeholder = T[lang].search;
+  const results = el("div", "", dlg);
+  const update = () => {
+    results.replaceChildren();
+    const q = search.value.trim().toLowerCase();
+    const found = houses.filter(h => [h.number, h.owner, h.phone, h.area].join(" ").toLowerCase().includes(q));
+    if (!found.length) el("p", T[lang].empty, results);
+    found.forEach(h => {
+      const b = el("button", [h.number, h.owner, h.area].filter(Boolean).join(" - ") || T[lang].unknown, results);
+      b.className = "row";
+      b.onclick = () => { map.setView([h.lat, h.lng], 19); details(h); };
+    });
+  };
+  search.oninput = update;
+  update();
+  el("button", T[lang].back, dlg).onclick = () => dlg.close();
+  open();
+}
+function backup() {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(houses)], { type:"application/json" }));
+  a.download = "houses-" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+}
+function restore(file) {
+  file.text().then(text => {
+    const data = JSON.parse(text);
+    if (!Array.isArray(data) || !data.every(h => h.id && typeof h.lat === "number" && typeof h.lng === "number")) throw 0;
+    const all = new Map(houses.map(h => [h.id, h]));
+    data.forEach(h => { if (!all.has(h.id) || h.updated > all.get(h.id).updated) all.set(h.id, h); });
+    if (store([...all.values()])) alert(T[lang].done);
+  }).catch(() => alert(T[lang].bad));
 }
 function askKey() {
   const k = prompt(T[lang].ask);
   if (k) { localStorage.setItem("esriKey", k.trim()); location.reload(); }
 }
+function settings() {
+  dlg.replaceChildren();
+  el("p", T[lang].about, dlg);
+  el("button", T[lang].export, dlg).onclick = backup;
+  const label = el("label", T[lang].import, dlg);
+  const file = el("input", "", label);
+  file.type = "file";
+  file.accept = ".json";
+  file.onchange = () => restore(file.files[0]);
+  el("button", T[lang].mapKey, dlg).onclick = askKey;
+  el("button", T[lang].back, dlg).onclick = () => dlg.close();
+  open();
+}
 $("lang").onclick = () => { lang = lang === "ar" ? "fr" : "ar"; localStorage.setItem("lang", lang); show(); };
-$("settings").onclick = askKey;
-$("list").onclick = () => alert(T[lang].soon);
+$("settings").onclick = settings;
+$("list").onclick = list;
 $("add").onclick = () => { adding = !adding; show(); if (adding) alert(T[lang].tap); };
 map.on("click", e => {
   if (!adding) return;
