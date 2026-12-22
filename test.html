@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<pre id="out" style="white-space:pre-wrap;font-size:16px">...</pre>
+<script>
+  const key = localStorage.getItem("esriKey");
+  const url = "https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/imagery/labels/static/tile/5/12/15?token=" + encodeURIComponent(key);
+  const out = document.getElementById("out");
+  fetch(url).then(async r => {
+    const type = r.headers.get("content-type") || "";
+    const body = type.includes("image") ? "OK: image" : await r.text();
+    out.textContent = "status: " + r.status + "\n" + body.split(key).join("***");
+  }).catch(e => out.textContent = "error: " + e.message);
+</script>
