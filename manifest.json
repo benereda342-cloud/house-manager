@@ -1,0 +1,10 @@
+{
+  "name": "House Manager",
+  "short_name": "Houses",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14532d",
+  "theme_color": "#14532d",
+  "icons": [{ "src": "icon.svg", "sizes": "192x192 512x512 any", "type": "image/svg+xml" }]
+}
