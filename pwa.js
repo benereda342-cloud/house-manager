@@ -3,3 +3,8 @@ link.rel = "manifest";
 link.href = "manifest.json";
 document.head.appendChild(link);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+const appName = "Registre.Area.Mrc";
+document.title = appName;
+document.querySelector("header strong").textContent = appName;
+T.ar.about = appName + ": البيانات محفوظة في هذا الهاتف";
+T.fr.about = appName + " : données enregistrées sur ce téléphone";
