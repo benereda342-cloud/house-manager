@@ -1,6 +1,6 @@
 {
-  "name": "House Manager",
-  "short_name": "Houses",
+  "name": "Registre.Area.Mrc",
+  "short_name": "Registre MRC",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
