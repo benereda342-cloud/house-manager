@@ -57,3 +57,34 @@ settings = () => {
   el("button", lang === "ar" ? "تصدير إلى Excel" : "Exporter vers Excel", dlg).onclick = exportExcel;
 };
 })();
+(() => {
+const css = document.createElement("style");
+css.textContent = `
+body.dark { background:#111827; }
+body.dark header { background:#030712; }
+body.dark nav { background:#111827; }
+body.dark .leaflet-tile-pane { filter:brightness(.6) contrast(1.1); }
+body.dark dialog { background:#1f2937; color:#f3f4f6; }
+body.dark input, body.dark select, body.dark textarea { background:#111827; color:#f3f4f6; }
+body.dark .leaflet-top.leaflet-right .leaflet-control { background:#1f2937 !important; color:#f3f4f6 !important; }
+body.sharp .leaflet-tile-pane { filter:brightness(1.1) contrast(1.3) saturate(1.2); }
+`;
+document.head.appendChild(css);
+const modes = ["light","dark","sharp"];
+const icons = { light:"☀️", dark:"🌙", sharp:"🔆" };
+let mode = localStorage.getItem("theme");
+if (!modes.includes(mode)) mode = "light";
+const btn = document.createElement("button");
+document.querySelector("header").insertBefore(btn, document.getElementById("lang"));
+const apply = () => {
+  document.body.classList.remove("dark","sharp");
+  if (mode !== "light") document.body.classList.add(mode);
+  btn.textContent = icons[mode];
+};
+btn.onclick = () => {
+  mode = modes[(modes.indexOf(mode) + 1) % modes.length];
+  localStorage.setItem("theme", mode);
+  apply();
+};
+apply();
+})();
