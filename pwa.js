@@ -102,3 +102,11 @@ logo.alt = "";
 logo.style.cssText = "width:36px;height:36px;border-radius:8px";
 document.querySelector("header").prepend(logo);
 })();
+(() => {
+const css = document.createElement("style");
+css.textContent = `
+header, body.dark header { border-bottom-color:#c1121c; }
+nav button, dialog button { border-color:#c1121c; }
+`;
+document.head.appendChild(css);
+})();
