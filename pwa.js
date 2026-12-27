@@ -15,3 +15,21 @@ const fixSize = () => setTimeout(() => map.invalidateSize(), 300);
 document.getElementById("lang").addEventListener("click", fixSize);
 window.addEventListener("resize", fixSize);
 fixSize();
+const colors = { occupied:"#16a34a", vacant:"#f97316", building:"#2563eb", closed:"#dc2626", unknown:"#6b7280" };
+draw = () => {
+  markers.clearLayers();
+  houses.forEach(h => L.circleMarker([h.lat, h.lng], { radius:10, color:"white", fillColor:colors[h.status] || colors.unknown, fillOpacity:1, bubblingMouseEvents:false })
+    .on("click", () => details(h)).addTo(markers));
+};
+const legend = L.control({ position:"topright" });
+const box = L.DomUtil.create("div");
+box.style.cssText = "background:white;color:black;padding:6px 8px;border-radius:8px;font-size:13px";
+legend.onAdd = () => box;
+legend.addTo(map);
+const fill = () => {
+  box.dir = document.documentElement.dir;
+  box.innerHTML = Object.keys(colors).map(s => `<div><span style="color:${colors[s]}">●</span> ${T[lang][s]}</div>`).join("");
+};
+document.getElementById("lang").addEventListener("click", fill);
+fill();
+draw();
