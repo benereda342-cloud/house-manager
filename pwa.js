@@ -88,3 +88,17 @@ btn.onclick = () => {
 };
 apply();
 })();
+(() => {
+const css = document.createElement("style");
+css.textContent = `
+header, body.dark header { background:#7f1d1d; border-bottom:4px solid #d4af37; }
+nav button, dialog button { background:#14532d; border:2px solid #d4af37; }
+header button { color:#7f1d1d; }
+`;
+document.head.appendChild(css);
+const logo = document.createElement("img");
+logo.src = "icon.svg";
+logo.alt = "";
+logo.style.cssText = "width:36px;height:36px;border-radius:8px";
+document.querySelector("header").prepend(logo);
+})();
