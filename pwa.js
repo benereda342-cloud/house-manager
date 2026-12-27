@@ -33,3 +33,27 @@ const fill = () => {
 document.getElementById("lang").addEventListener("click", fill);
 fill();
 draw();
+(() => {
+const oldSettings = settings;
+const exportExcel = () => {
+  const cols = [...fields, "by", "lat", "lng", "created", "updated"];
+  const head = [...fields.map(f => T[lang][f]), lang === "ar" ? "أضافه" : "Ajouté par", "Latitude", "Longitude", T[lang].created, T[lang].updated];
+  const cell = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const value = (h, c) => {
+    if (c === "status") return T[lang][h.status];
+    if (c === "lat" || c === "lng") return h[c];
+    const v = String(h[c] ?? "");
+    return (c === "phone" && v) || /^[=+\-@]/.test(v) ? "\t" + v : v;
+  };
+  const rows = [head, ...houses.map(h => cols.map(c => value(h, c)))];
+  const csv = "\ufeff" + rows.map(r => r.map(cell).join(";")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type:"text/csv;charset=utf-8" }));
+  a.download = "registre-" + new Date().toISOString().slice(0, 10) + ".csv";
+  a.click();
+};
+settings = () => {
+  oldSettings();
+  el("button", lang === "ar" ? "تصدير إلى Excel" : "Exporter vers Excel", dlg).onclick = exportExcel;
+};
+})();
