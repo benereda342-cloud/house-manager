@@ -158,3 +158,18 @@ const timer = setInterval(async () => {
   }
 }, 3000);
 })();
+(() => {
+const me = () => JSON.parse(localStorage.getItem("me") || "null");
+const oldStore = store;
+store = list => {
+  const u = me();
+  if (u) list.forEach(h => { if (!h.by && !houses.some(x => x.id === h.id)) h.by = u.username; });
+  return oldStore(list);
+};
+const oldDetails = details;
+details = h => {
+  oldDetails(h);
+  const u = me();
+  if (h.by && u && !u.is_admin) el("p", (lang === "ar" ? "أضافه: " : "Ajouté par : ") + h.by, dlg);
+};
+})();
