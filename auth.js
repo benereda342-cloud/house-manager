@@ -135,3 +135,26 @@ script.onload = () => { sb = supabase.createClient(URL_, KEY); start(); };
 script.onerror = offline;
 document.head.appendChild(script);
 })();
+(() => {
+const url = "https://eeztdepqhiveaxcsmank.supabase.co/rest/v1/config";
+const apikey = "sb_publishable_WR8AyLcWNuHpu8yK7241XQ_o2cQSs7-";
+const timer = setInterval(async () => {
+  const me = JSON.parse(localStorage.getItem("me") || "null");
+  const s = JSON.parse(localStorage.getItem("sb-eeztdepqhiveaxcsmank-auth-token") || "null");
+  if (!me || !s || !navigator.onLine) return;
+  const headers = { apikey, Authorization: "Bearer " + s.access_token };
+  const mine = localStorage.getItem("esriKey");
+  if (me.is_admin) {
+    if (!mine) return;
+    const r = await fetch(url, { method:"POST", headers:{ ...headers, "Content-Type":"application/json", Prefer:"resolution=merge-duplicates" }, body:JSON.stringify({ name:"esri", value:mine }) });
+    if (r.ok) clearInterval(timer);
+  } else {
+    const r = await fetch(url + "?name=eq.esri&select=value", { headers });
+    if (!r.ok) return;
+    const rows = await r.json();
+    if (!rows.length) return;
+    clearInterval(timer);
+    if (rows[0].value !== mine) { localStorage.setItem("esriKey", rows[0].value); location.reload(); }
+  }
+}, 3000);
+})();
